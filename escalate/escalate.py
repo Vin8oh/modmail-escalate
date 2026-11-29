@@ -28,15 +28,23 @@ class Escalate(commands.Cog):
         self.bot = bot
         self.coll = bot.api.get_plugin_partition(self)
 
-    @commands.command(name="escalate")
+        @commands.command(name="escalate")
     @checks.thread_only()
     @checks.has_permissions(PermissionLevel.SUPPORTER)
     async def escalate(self, ctx, *, args: str = None):
-       """Escalate a ticket to a staff department.
+        """Escalate a ticket to a staff department.
 
         Usage:
         .escalate <department> <reason>
         .escalate <department> --silent <reason>
+
+        Departments:
+        - team leaders
+        - management
+        - executives
+
+        Use --silent to escalate without pinging the department.
+        """
 
         Departments:
         - team leaders
