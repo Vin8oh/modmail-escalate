@@ -40,18 +40,20 @@ class Escalate(commands.Cog):
         .escalate team leaders <reason>
         .escalate executives <reason>
 
-        Add --silent to escalate without pinging the department.
+        Add the word silent at the end to avoid pinging the department.
         """
 
         if not args:
             return await ctx.send(
-                "Usage: `.escalate <department> [--silent] <reason>`"
+                "Usage: `.escalate <department> <reason> [silent]`"
             )
 
         parts = args.split()
 
         if not parts:
-            return await ctx.send("Please provide a department and reason.")
+            return await ctx.send(
+                "Please provide a department and reason."
+            )
 
         if (
             len(parts) >= 2
@@ -70,14 +72,12 @@ class Escalate(commands.Cog):
                 "`management`, or `executives`."
             )
 
-        silent = any(part.lower() == "--silent" for part in remaining)
+        silent = bool(remaining and remaining[-1].lower() == "silent")
 
-        reason_parts = [
-            part for part in remaining
-            if part.lower() != "--silent"
-        ]
+        if silent:
+            remaining = remaining[:-1]
 
-        reason = " ".join(reason_parts).strip()
+        reason = " ".join(remaining).strip()
 
         if not reason:
             return await ctx.send(
