@@ -34,17 +34,17 @@ class Escalate(commands.Cog):
     async def escalate(self, ctx, *, args: str = None):
        """Escalate a ticket to a staff department.
 
-Usage:
-.escalate <department> <reason>
-.escalate <department> --silent <reason>
+        Usage:
+        .escalate <department> <reason>
+        .escalate <department> --silent <reason>
 
-Departments:
-- team leaders
-- management
-- executives
+        Departments:
+        - team leaders
+        - management
+        - executives
 
-Use --silent to escalate without pinging the department.
-"""
+        Use --silent to escalate without pinging the department.
+        """
 
         if not args:
             return await ctx.send(
