@@ -36,22 +36,28 @@ class Escalate(commands.Cog):
 
         if not args:
             return await ctx.send(
-                "Usage: `.escalate <department> <reason>`"
+                "Usage: `.escalate <department> [--silent] <reason>`"
             )
 
         parts = args.split(maxsplit=2)
+        silent = False
 
-        # Support the two-word department name.
         if (
             len(parts) >= 2
             and parts[0].lower() == "team"
             and parts[1].lower() == "leaders"
         ):
             department = "team leaders"
-            reason = parts[2] if len(parts) > 2 else ""
+            reason_parts = parts[2].split(maxsplit=1) if len(parts) > 2 else []
         else:
             department = parts[0].lower()
-            reason = args[len(parts[0]):].strip()
+            reason_parts = parts[1].split(maxsplit=1) if len(parts) > 1 else []
+
+        if reason_parts and reason_parts[0].lower() == "--silent":
+            silent = True
+            reason = reason_parts[1] if len(reason_parts) > 1 else ""
+        else:
+            reason = " ".join(reason_parts)
 
         if department not in self.DEPARTMENTS:
             return await ctx.send(
@@ -81,7 +87,6 @@ class Escalate(commands.Cog):
                 f"The category for **{department.title()}** could not be found."
             )
 
-        # Move the ticket.
         try:
             await channel.edit(
                 category=category,
@@ -96,7 +101,6 @@ class Escalate(commands.Cog):
                 "Something went wrong while moving this ticket."
             )
 
-        # Save escalation details.
         await self.coll.update_one(
             {"channel_id": str(channel.id)},
             {
@@ -108,12 +112,12 @@ class Escalate(commands.Cog):
                     "role_id": str(role.id),
                     "category_id": str(category.id),
                     "escalated": True,
+                    "silent": silent,
                 }
             },
             upsert=True,
         )
 
-        # Send escalation notification.
         embed = discord.Embed(
             title="Ticket Escalated",
             description=(
@@ -141,11 +145,18 @@ class Escalate(commands.Cog):
             inline=True,
         )
 
+        if silent:
+            embed.add_field(
+                name="Notification",
+                value="Silent — no department ping sent.",
+                inline=False,
+            )
+
         await channel.send(
-            content=role.mention,
+            content=None if silent else role.mention,
             embed=embed,
             allowed_mentions=discord.AllowedMentions(
-                roles=True,
+                roles=not silent,
                 users=False,
                 everyone=False,
             ),
