@@ -28,22 +28,19 @@ class Escalate(commands.Cog):
         self.bot = bot
         self.coll = bot.api.get_plugin_partition(self)
 
-        @commands.command(name="escalate")
+    @commands.command(name="escalate")
     @checks.thread_only()
     @checks.has_permissions(PermissionLevel.SUPPORTER)
     async def escalate(self, ctx, *, args: str = None):
-               """Escalate a ticket to a staff department.
+        """
+        Escalate a ticket to a staff department.
 
         Usage:
-        .escalate <department> <reason>
-        .escalate <department> --silent <reason>
+        .escalate management <reason>
+        .escalate team leaders <reason>
+        .escalate executives <reason>
 
-        Departments:
-        - team leaders
-        - management
-        - executives
-
-        Use --silent to escalate without pinging the department.
+        Add --silent to escalate without pinging the department.
         """
 
         if not args:
@@ -51,8 +48,10 @@ class Escalate(commands.Cog):
                 "Usage: `.escalate <department> [--silent] <reason>`"
             )
 
-        parts = args.split(maxsplit=2)
-        silent = False
+        parts = args.split()
+
+        if not parts:
+            return await ctx.send("Please provide a department and reason.")
 
         if (
             len(parts) >= 2
@@ -60,16 +59,10 @@ class Escalate(commands.Cog):
             and parts[1].lower() == "leaders"
         ):
             department = "team leaders"
-            reason_parts = parts[2].split(maxsplit=1) if len(parts) > 2 else []
+            remaining = parts[2:]
         else:
             department = parts[0].lower()
-            reason_parts = parts[1].split(maxsplit=1) if len(parts) > 1 else []
-
-        if reason_parts and reason_parts[0].lower() == "--silent":
-            silent = True
-            reason = reason_parts[1] if len(reason_parts) > 1 else ""
-        else:
-            reason = " ".join(reason_parts)
+            remaining = parts[1:]
 
         if department not in self.DEPARTMENTS:
             return await ctx.send(
@@ -77,12 +70,22 @@ class Escalate(commands.Cog):
                 "`management`, or `executives`."
             )
 
+        silent = any(part.lower() == "--silent" for part in remaining)
+
+        reason_parts = [
+            part for part in remaining
+            if part.lower() != "--silent"
+        ]
+
+        reason = " ".join(reason_parts).strip()
+
         if not reason:
             return await ctx.send(
                 "Please provide a reason for the escalation."
             )
 
         settings = self.DEPARTMENTS[department]
+
         channel = ctx.thread.channel
         guild = ctx.guild
 
@@ -104,31 +107,40 @@ class Escalate(commands.Cog):
                 category=category,
                 reason=f"Ticket escalated to {department} by {ctx.author}"
             )
+
         except discord.Forbidden:
             return await ctx.send(
                 "I don't have permission to move this ticket."
             )
+
         except discord.HTTPException:
             return await ctx.send(
                 "Something went wrong while moving this ticket."
             )
 
-        await self.coll.update_one(
-            {"channel_id": str(channel.id)},
-            {
-                "$set": {
-                    "channel_id": str(channel.id),
-                    "department": department,
-                    "reason": reason,
-                    "escalated_by": str(ctx.author.id),
-                    "role_id": str(role.id),
-                    "category_id": str(category.id),
-                    "escalated": True,
-                    "silent": silent,
-                }
-            },
-            upsert=True,
-        )
+        try:
+            await self.coll.update_one(
+                {"channel_id": str(channel.id)},
+                {
+                    "$set": {
+                        "channel_id": str(channel.id),
+                        "department": department,
+                        "reason": reason,
+                        "escalated_by": str(ctx.author.id),
+                        "role_id": str(role.id),
+                        "category_id": str(category.id),
+                        "escalated": True,
+                        "silent": silent,
+                    }
+                },
+                upsert=True,
+            )
+
+        except Exception:
+            return await ctx.send(
+                "The ticket was moved, but its escalation details "
+                "could not be saved. Please check the bot logs."
+            )
 
         embed = discord.Embed(
             title="Ticket Escalated",
