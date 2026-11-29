@@ -46,14 +46,6 @@ class Escalate(commands.Cog):
         Use --silent to escalate without pinging the department.
         """
 
-        Departments:
-        - team leaders
-        - management
-        - executives
-
-        Use --silent to escalate without pinging the department.
-        """
-
         if not args:
             return await ctx.send(
                 "Usage: `.escalate <department> [--silent] <reason>`"
