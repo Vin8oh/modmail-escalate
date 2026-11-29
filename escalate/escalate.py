@@ -32,7 +32,7 @@ class Escalate(commands.Cog):
     @checks.thread_only()
     @checks.has_permissions(PermissionLevel.SUPPORTER)
     async def escalate(self, ctx, *, args: str = None):
-        """Escalate a ticket to a staff department.
+               """Escalate a ticket to a staff department.
 
         Usage:
         .escalate <department> <reason>
